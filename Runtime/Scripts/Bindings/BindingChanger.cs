@@ -89,7 +89,7 @@ namespace NPTP.InputSystemWrapper.Bindings
                 // or else it won't get caught here. TODO: Find a better solution for this, perhaps an AnyButtonPress listener that catches cancel paths.
                 rebindingOperation.OnPotentialMatch(operation =>
                 {
-                    if (paths.Any(path => operation.selectedControl.path == path))
+                    if (operation.candidates.Any(control => paths.Any(path => InputControlPath.Matches(path, control))))
                     {
                         operation.Cancel();
                     }
