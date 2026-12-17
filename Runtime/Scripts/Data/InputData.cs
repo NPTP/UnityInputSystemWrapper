@@ -51,6 +51,13 @@ namespace NPTP.InputSystemWrapper.Data
         [SerializeField] private float rebindTimeoutSeconds;
         internal float RebindTimeoutSeconds => rebindTimeoutSeconds;
 
+#if ISW_LOCALIZATION
+        [Tooltip("The string table that binding display names are looked up in. Each binding's entry key is its localization key, " +
+                 "e.g. Gamepad/buttonSouth. Generation adds any missing keys to the table, filled with the default display name.")]
+        [SerializeField] private UnityEngine.Localization.LocalizedStringTable bindingNameTable;
+        internal UnityEngine.Localization.LocalizedStringTable BindingNameTable => bindingNameTable;
+#endif
+        
         [SerializeField] private bool allowEnablingVirtualMouse = true;
         internal bool AllowEnablingVirtualMouse => allowEnablingVirtualMouse;
 
@@ -235,6 +242,9 @@ namespace NPTP.InputSystemWrapper.Data
         internal const string EDITOR_BindingExcludedPathsField = nameof(bindingExcludedPaths);
         internal const string EDITOR_BindingCancelPathsField = nameof(bindingCancelPaths);
         internal const string EDITOR_RebindTimeoutSecondsField = nameof(rebindTimeoutSeconds);
+#if ISW_LOCALIZATION
+        internal const string EDITOR_BindingNameTableField = nameof(bindingNameTable);
+#endif
 
         private void OnValidate()
         {

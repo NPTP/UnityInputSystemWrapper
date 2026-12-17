@@ -1,6 +1,9 @@
 using NPTP.InputSystemWrapper.Utilities;
 using UnityEngine;
 using UnityEngine.Serialization;
+#if ISW_LOCALIZATION
+using UnityEngine.Localization;
+#endif
 
 namespace NPTP.InputSystemWrapper.Bindings
 {
@@ -24,6 +27,10 @@ namespace NPTP.InputSystemWrapper.Bindings
         /// Input.OnLocalizedStringRequested, or when the request comes back unfulfilled.
         /// </summary>
         [SerializeField] private string defaultDisplayName;
+
+#if ISW_LOCALIZATION
+        [SerializeField] private LocalizedString localizedDisplayName;
+#endif
         /// <summary>
         /// The localized name for this binding, falling back to the default display name.
         /// </summary>
@@ -31,6 +38,16 @@ namespace NPTP.InputSystemWrapper.Bindings
         {
             get
             {
+#if ISW_LOCALIZATION
+                if (localizedDisplayName != null && !localizedDisplayName.IsEmpty)
+                {
+                    string localized = localizedDisplayName.GetLocalizedString();
+                    if (!string.IsNullOrEmpty(localized))
+                    {
+                        return localized;
+                    }
+                }
+#endif
                 LocalizedStringRequest localizedStringRequest = new(localizationKey);
                 InputRuntime.Current.BroadcastLocalizedStringRequested(localizedStringRequest);
                 return string.IsNullOrEmpty(localizedStringRequest.localizedString)
@@ -46,6 +63,17 @@ namespace NPTP.InputSystemWrapper.Bindings
         internal const string EDITOR_LocalizationKeyField = nameof(localizationKey);
         internal const string EDITOR_DefaultDisplayNameField = nameof(defaultDisplayName);
         internal const string EDITOR_SpriteField = nameof(sprite);
+        internal string EDITOR_LocalizationKey => localizationKey;
+        internal string EDITOR_DefaultDisplayName => defaultDisplayName;
+
+#if ISW_LOCALIZATION
+        internal bool EDITOR_HasLocalizedDisplayName => localizedDisplayName != null && !localizedDisplayName.IsEmpty;
+
+        internal void EDITOR_SetLocalizedDisplayName(LocalizedString localizedString)
+        {
+            localizedDisplayName = localizedString;
+        }
+#endif
 
         /// <summary>
         /// Fill in anything blank, leaving whatever has already been authored alone. Says whether

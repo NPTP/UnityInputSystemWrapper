@@ -38,6 +38,9 @@ namespace NPTP.InputSystemWrapper.Editor.CustomEditors
         private SerializedProperty bindingExcludedPaths;
         private SerializedProperty bindingCancelPaths;
         private SerializedProperty rebindTimeoutSeconds;
+#if ISW_LOCALIZATION
+        private SerializedProperty bindingNameTable;
+#endif
 
         private SerializedProperty moveRepeatDelay;
         private SerializedProperty moveRepeatRate;
@@ -78,6 +81,9 @@ namespace NPTP.InputSystemWrapper.Editor.CustomEditors
             bindingExcludedPaths = serializedObject.FindProperty(InputData.EDITOR_BindingExcludedPathsField);
             bindingCancelPaths = serializedObject.FindProperty(InputData.EDITOR_BindingCancelPathsField);
             rebindTimeoutSeconds = serializedObject.FindProperty(InputData.EDITOR_RebindTimeoutSecondsField);
+#if ISW_LOCALIZATION
+            bindingNameTable = serializedObject.FindProperty(InputData.EDITOR_BindingNameTableField);
+#endif
 
             moveRepeatDelay = serializedObject.FindProperty(nameof(moveRepeatDelay));
             moveRepeatRate = serializedObject.FindProperty(nameof(moveRepeatRate));
@@ -297,6 +303,10 @@ namespace NPTP.InputSystemWrapper.Editor.CustomEditors
             EditorGUILayout.PropertyField(bindingExcludedPaths);
             EditorGUILayout.PropertyField(bindingCancelPaths);
             EditorGUILayout.PropertyField(rebindTimeoutSeconds);
+#if ISW_LOCALIZATION
+            EditorGUILayout.Space();
+            EditorGUILayout.PropertyField(bindingNameTable);
+#endif
 
             ISWEditorHelper.DrawHorizontalLine();
 

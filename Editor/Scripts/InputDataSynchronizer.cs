@@ -6,6 +6,11 @@ using NPTP.InputSystemWrapper.Enums;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
+#if ISW_LOCALIZATION
+using UnityEditor.Localization;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Tables;
+#endif
 
 namespace NPTP.InputSystemWrapper.Editor
 {
@@ -44,6 +49,9 @@ namespace NPTP.InputSystemWrapper.Editor
 
             SyncControlSchemes(serializedObject, inputData.InputActionAsset);
             SyncDeviceBindingData(serializedObject, inputData.InputActionAsset);
+#if ISW_LOCALIZATION
+            SyncLocalizedBindingNames(inputData);
+#endif
             SyncEventSystemOptions(serializedObject, inputData);
             SyncInputContexts(serializedObject, inputData);
             SyncDefaultsNotSetYet(serializedObject);
@@ -345,6 +353,57 @@ namespace NPTP.InputSystemWrapper.Editor
 
             return deviceLayouts;
         }
+
+#if ISW_LOCALIZATION
+        private static void SyncLocalizedBindingNames(InputData inputData)
+        {
+            LocalizedStringTable bindingNameTable = inputData.BindingNameTable;
+            if (bindingNameTable == null || bindingNameTable.IsEmpty)
+            {
+                return;
+            }
+
+            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection(bindingNameTable.TableReference);
+            if (collection == null)
+            {
+                Debug.LogWarning($"[ISW] No string table collection found for the binding name table {bindingNameTable.TableReference}.");
+                return;
+            }
+
+            string bindingDataFolder = Generation.ProjectAssets.GetOrCreateBindingDataFolder();
+            foreach (string guid in AssetDatabase.FindAssets($"t:{nameof(BindingInfo)}", new[] { bindingDataFolder }))
+            {
+                BindingInfo bindingInfo = AssetDatabase.LoadAssetAtPath<BindingInfo>(AssetDatabase.GUIDToAssetPath(guid));
+                string key = bindingInfo == null ? null : bindingInfo.EDITOR_LocalizationKey;
+                if (string.IsNullOrEmpty(key))
+                {
+                    continue;
+                }
+
+                SharedTableData.SharedTableEntry entry = collection.SharedData.GetEntry(key);
+                if (entry == null)
+                {
+                    entry = collection.SharedData.AddKey(key);
+                    EditorUtility.SetDirty(collection.SharedData);
+                }
+
+                foreach (StringTable stringTable in collection.StringTables)
+                {
+                    if (stringTable.GetEntry(entry.Id) == null)
+                    {
+                        stringTable.AddEntry(entry.Id, bindingInfo.EDITOR_DefaultDisplayName);
+                        EditorUtility.SetDirty(stringTable);
+                    }
+                }
+
+                if (!bindingInfo.EDITOR_HasLocalizedDisplayName)
+                {
+                    bindingInfo.EDITOR_SetLocalizedDisplayName(new LocalizedString(collection.TableCollectionNameReference, entry.Id));
+                    EditorUtility.SetDirty(bindingInfo);
+                }
+            }
+        }
+#endif
 
         private static string GetFamilyLayout(string deviceLayoutName)
         {

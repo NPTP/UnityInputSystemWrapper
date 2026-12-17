@@ -6,7 +6,8 @@
         "GUID:9e24947de15b9834991c9d8411ea37cf",
         "GUID:84651a3751eca9349aac36a66bba901b",
         "Unity.TextMeshPro",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Unity.Localization"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -25,6 +26,11 @@
             "name": "com.unity.ugui",
             "expression": "2.0.0",
             "define": "ISW_TEXTMESHPRO"
+        },
+        {
+            "name": "com.unity.localization",
+            "expression": "1.0.0",
+            "define": "ISW_LOCALIZATION"
         }
     ],
     "noEngineReferences": false
