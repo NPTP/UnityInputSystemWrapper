@@ -181,19 +181,20 @@ namespace NPTP.InputSystemWrapper.Editor.CustomEditors
 
             EditorGUILayout.PropertyField(allowEnablingVirtualMouse, new GUIContent("Allow Enabling Virtual Mouse"));
 
-            EditorGUI.BeginDisabledGroup(!allowEnablingVirtualMouse.boolValue);
+            if (!allowEnablingVirtualMouse.boolValue)
             {
-                EditorGUILayout.PropertyField(virtualMouseActionMapName, new GUIContent("Action Map"));
-                DrawVirtualMouseMapProblems(asset);
-
-                EditorGUILayout.PropertyField(virtualMouseCursorMode, new GUIContent("Cursor Mode"));
-
-                EditorGUILayout.PropertyField(virtualMouseCursorPrefab, new GUIContent("Cursor Prefab"));
-                DrawVirtualMouseCursorProblems();
-
-                EditorGUILayout.PropertyField(virtualMouseCreatesOwnCanvas, new GUIContent("Creates Own Canvas"));
+                return;
             }
-            EditorGUI.EndDisabledGroup();
+
+            EditorGUILayout.PropertyField(virtualMouseActionMapName, new GUIContent("Action Map"));
+            DrawVirtualMouseMapProblems(asset);
+
+            EditorGUILayout.PropertyField(virtualMouseCursorMode, new GUIContent("Cursor Mode"));
+
+            EditorGUILayout.PropertyField(virtualMouseCursorPrefab, new GUIContent("Cursor Prefab"));
+            DrawVirtualMouseCursorProblems();
+
+            EditorGUILayout.PropertyField(virtualMouseCreatesOwnCanvas, new GUIContent("Creates Own Canvas"));
         }
 
         /// <summary>What stops the chosen prefab from drawing a cursor, or nothing when it can.</summary>
