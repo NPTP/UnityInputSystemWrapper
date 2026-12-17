@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Layouts;
 
 namespace NPTP.InputSystemWrapper.Editor.Generation
 {
@@ -43,6 +45,39 @@ namespace NPTP.InputSystemWrapper.Editor.Generation
             }
 
             return displayName.ToString();
+        }
+
+        internal static string FromDeviceControl(string deviceLayoutName, string genericLayoutName, string controlPath)
+        {
+            string generic = FromControlPath(controlPath);
+            if (string.IsNullOrEmpty(genericLayoutName) || genericLayoutName == deviceLayoutName || controlPath.Contains('/'))
+            {
+                return generic;
+            }
+
+            string specific = FindControlDisplayName(deviceLayoutName, controlPath);
+            return string.IsNullOrEmpty(specific) || specific == FindControlDisplayName(genericLayoutName, controlPath)
+                ? generic
+                : specific;
+        }
+
+        private static string FindControlDisplayName(string layoutName, string controlName)
+        {
+            InputControlLayout layout = InputSystem.LoadLayout(layoutName);
+            if (layout == null)
+            {
+                return null;
+            }
+
+            foreach (InputControlLayout.ControlItem control in layout.controls)
+            {
+                if (string.Equals(control.name, controlName, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    return control.displayName;
+                }
+            }
+
+            return null;
         }
 
         private static string Capitalize(string word)

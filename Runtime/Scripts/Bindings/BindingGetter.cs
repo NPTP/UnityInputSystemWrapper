@@ -22,7 +22,7 @@ namespace NPTP.InputSystemWrapper.Bindings
         /// what to give back.
         /// </para>
         /// </summary>
-        internal static IReadOnlyList<BindingInfo> GetBindingInfos(InputData inputData, ReadOnlyArray<InputBinding> bindings,
+        internal static IReadOnlyList<BindingInfo> GetBindingInfos(InputData inputData, InputAction action, ReadOnlyArray<InputBinding> bindings,
             InputBinding bindingMask, int startIndex, int count, List<AssetReference> held,
             Dictionary<string, BindingData> loadedByDevice, List<CompositePart> parts)
         {
@@ -36,13 +36,15 @@ namespace NPTP.InputSystemWrapper.Bindings
                     continue;
                 }
 
-                BindingData bindingData = AcquireBindingDataOnce(inputData, controlPath.DeviceLayoutName, held, loadedByDevice);
-                if (bindingData == null)
+                string displayLayoutName = GetDisplayLayoutName(inputData, action, controlPath.DeviceLayoutName);
+                BindingData bindingData = AcquireBindingDataOnce(inputData, displayLayoutName, held, loadedByDevice);
+                BindingInfo bindingInfo = bindingData == null ? null : AcquireBindingInfo(bindingData, controlPath.PathOnDevice, held);
+                if (bindingInfo == null && displayLayoutName != controlPath.DeviceLayoutName)
                 {
-                    continue;
+                    bindingData = AcquireBindingDataOnce(inputData, controlPath.DeviceLayoutName, held, loadedByDevice);
+                    bindingInfo = bindingData == null ? null : AcquireBindingInfo(bindingData, controlPath.PathOnDevice, held);
                 }
 
-                BindingInfo bindingInfo = AcquireBindingInfo(bindingData, controlPath.PathOnDevice, held);
                 if (bindingInfo != null)
                 {
                     bindingInfos.Add(bindingInfo);
@@ -98,7 +100,7 @@ namespace NPTP.InputSystemWrapper.Bindings
         /// describing the same set of entries.
         /// </summary>
         internal static List<(string DeviceLayoutName, string PathOnDevice, CompositePart Part)> GetNeededEntries(
-            ReadOnlyArray<InputBinding> bindings, InputBinding bindingMask, int startIndex, int count)
+            InputData inputData, InputAction action, ReadOnlyArray<InputBinding> bindings, InputBinding bindingMask, int startIndex, int count)
         {
             List<(string, string, CompositePart)> needed = new();
 
@@ -107,11 +109,39 @@ namespace NPTP.InputSystemWrapper.Bindings
                 InputBinding binding = bindings[i];
                 if (bindingMask.Matches(binding) && ControlPath.TryParse(binding.effectivePath, out ControlPath controlPath))
                 {
-                    needed.Add((controlPath.DeviceLayoutName, controlPath.PathOnDevice, GetCompositePart(binding)));
+                    needed.Add((GetDisplayLayoutName(inputData, action, controlPath.DeviceLayoutName), controlPath.PathOnDevice, GetCompositePart(binding)));
                 }
             }
 
             return needed;
+        }
+
+        internal static string GetDisplayLayoutName(InputData inputData, InputAction action, string bindingDeviceLayoutName)
+        {
+            InputActionMap actionMap = action?.actionMap;
+            ReadOnlyArray<InputDevice>? devices = actionMap?.devices ?? actionMap?.asset?.devices;
+            if (devices == null)
+            {
+                return bindingDeviceLayoutName;
+            }
+
+            foreach (InputDevice device in devices.Value)
+            {
+                if (!InputSystem.IsFirstLayoutBasedOnSecond(device.layout, bindingDeviceLayoutName))
+                {
+                    continue;
+                }
+
+                for (string layout = device.layout; !string.IsNullOrEmpty(layout) && layout != bindingDeviceLayoutName; layout = InputSystem.GetNameOfBaseLayout(layout))
+                {
+                    if (GetBindingDataReference(inputData, layout) != null)
+                    {
+                        return layout;
+                    }
+                }
+            }
+
+            return bindingDeviceLayoutName;
         }
 
         /// <summary>

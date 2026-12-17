@@ -132,7 +132,7 @@ namespace NPTP.InputSystemWrapper.Bindings
                     {
                         List<CompositePart> parts = new();
                         resolved.Add(new BindingSlot(resolved.Count, i, isComposite: true, partCount + 1,
-                            BindingGetter.GetBindingInfos(inputData, bindings, bindingMask, i + 1, partCount, held, loadedByDevice, parts),
+                            BindingGetter.GetBindingInfos(inputData, action, bindings, bindingMask, i + 1, partCount, held, loadedByDevice, parts),
                             parts));
                     }
 
@@ -142,7 +142,7 @@ namespace NPTP.InputSystemWrapper.Bindings
                 {
                     List<CompositePart> parts = new();
                     resolved.Add(new BindingSlot(resolved.Count, i, isComposite: false, 1,
-                        BindingGetter.GetBindingInfos(inputData, bindings, bindingMask, i, 1, held, loadedByDevice, parts),
+                        BindingGetter.GetBindingInfos(inputData, action, bindings, bindingMask, i, 1, held, loadedByDevice, parts),
                         parts));
                 }
             }
@@ -160,7 +160,7 @@ namespace NPTP.InputSystemWrapper.Bindings
         {
             List<AssetReference> held = new();
             List<(int SlotIndex, string DeviceLayoutName, string PathOnDevice, CompositePart Part)> needed = new();
-            List<BindingSlot> resolved = PlanSlots(action, controlSchemeId, needed);
+            List<BindingSlot> resolved = PlanSlots(inputData, action, controlSchemeId, needed);
 
             if (needed.Count == 0)
             {
@@ -203,7 +203,7 @@ namespace NPTP.InputSystemWrapper.Bindings
         /// will need loading. Shares its walk with <see cref="Resolve"/> through the same helpers, so the
         /// two cannot disagree about what counts as a slot.
         /// </summary>
-        private static List<BindingSlot> PlanSlots(InputAction action, ControlSchemeId controlSchemeId,
+        private static List<BindingSlot> PlanSlots(InputData inputData, InputAction action, ControlSchemeId controlSchemeId,
             List<(int, string, string, CompositePart)> needed)
         {
             List<BindingSlot> planned = new();
@@ -244,7 +244,7 @@ namespace NPTP.InputSystemWrapper.Bindings
                     isComposite ? count + 1 : 1, null, null));
 
                 foreach ((string deviceLayoutName, string pathOnDevice, CompositePart part) in
-                         BindingGetter.GetNeededEntries(bindings, bindingMask, startIndex, count))
+                         BindingGetter.GetNeededEntries(inputData, action, bindings, bindingMask, startIndex, count))
                 {
                     needed.Add((slotIndex, deviceLayoutName, pathOnDevice, part));
                 }

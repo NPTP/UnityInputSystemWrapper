@@ -50,6 +50,12 @@ namespace NPTP.InputSystemWrapper.Data
                  "Zero or less waits indefinitely, so a cancel path is the only way out.")]
         [SerializeField] private float rebindTimeoutSeconds;
         internal float RebindTimeoutSeconds => rebindTimeoutSeconds;
+
+        [Tooltip("Device layouts that get binding data of their own, e.g. XInputController or DualShockGamepad. " +
+                 "A player whose device is one of these, or is based on one, sees its names and sprites instead of the generic ones. " +
+                 "Each must be based on a device that a control scheme uses.")]
+        [SerializeField] private string[] deviceSpecificBindingLayouts;
+        internal string[] DeviceSpecificBindingLayouts => deviceSpecificBindingLayouts;
         
         [SerializeField] private bool allowEnablingVirtualMouse = true;
         internal bool AllowEnablingVirtualMouse => allowEnablingVirtualMouse;
@@ -235,6 +241,7 @@ namespace NPTP.InputSystemWrapper.Data
         internal const string EDITOR_BindingExcludedPathsField = nameof(bindingExcludedPaths);
         internal const string EDITOR_BindingCancelPathsField = nameof(bindingCancelPaths);
         internal const string EDITOR_RebindTimeoutSecondsField = nameof(rebindTimeoutSeconds);
+        internal const string EDITOR_DeviceSpecificBindingLayoutsField = nameof(deviceSpecificBindingLayouts);
 
         private void OnValidate()
         {
