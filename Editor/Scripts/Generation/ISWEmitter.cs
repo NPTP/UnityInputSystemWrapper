@@ -162,7 +162,7 @@ namespace NPTP.InputSystemWrapper.Editor.Generation
                     .Expression($"Runtime.GetPlayer({PLAYER_ID})"))
                 .WithMethod(SourceGen.NewMethod("PlayerExists").Public().Static().Returning<bool>()
                     .Taking(GeneratableParameter.Of<int>(PLAYER_ID))
-                    .Expression($"Runtime.DoesPlayerExist({PLAYER_ID})"))
+                    .Expression($"InputRuntime.PlayerExists({PLAYER_ID})"))
                 .WithMethod(SourceGen.NewMethod("GetPlayerIDs").Public().Static().Returning("IEnumerable<int>")
                     .Expression("Runtime.GetPlayerIDs()"))
                 .WithMethod(SourceGen.NewMethod("TryGetPlayerPairedWithDevice").Public().Static().Returning<bool>()
