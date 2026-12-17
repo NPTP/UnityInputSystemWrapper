@@ -116,6 +116,7 @@ namespace NPTP.InputSystemWrapper.Bindings
             Dictionary<string, BindingData> loadedByDevice = new();
             InputBinding bindingMask = controlSchemeId.ToBindingMask();
             ReadOnlyArray<InputBinding> bindings = action.bindings;
+            IReadOnlyList<string> schemeDeviceLayouts = BindingGetter.GetSchemeDeviceLayouts(action, controlSchemeId);
 
             for (int i = 0; i < bindings.Count; i++)
             {
@@ -132,7 +133,7 @@ namespace NPTP.InputSystemWrapper.Bindings
                     {
                         List<CompositePart> parts = new();
                         resolved.Add(new BindingSlot(resolved.Count, i, isComposite: true, partCount + 1,
-                            BindingGetter.GetBindingInfos(inputData, action, bindings, bindingMask, i + 1, partCount, held, loadedByDevice, parts),
+                            BindingGetter.GetBindingInfos(inputData, schemeDeviceLayouts, bindings, bindingMask, i + 1, partCount, held, loadedByDevice, parts),
                             parts));
                     }
 
@@ -142,7 +143,7 @@ namespace NPTP.InputSystemWrapper.Bindings
                 {
                     List<CompositePart> parts = new();
                     resolved.Add(new BindingSlot(resolved.Count, i, isComposite: false, 1,
-                        BindingGetter.GetBindingInfos(inputData, action, bindings, bindingMask, i, 1, held, loadedByDevice, parts),
+                        BindingGetter.GetBindingInfos(inputData, schemeDeviceLayouts, bindings, bindingMask, i, 1, held, loadedByDevice, parts),
                         parts));
                 }
             }
@@ -209,6 +210,7 @@ namespace NPTP.InputSystemWrapper.Bindings
             List<BindingSlot> planned = new();
             InputBinding bindingMask = controlSchemeId.ToBindingMask();
             ReadOnlyArray<InputBinding> bindings = action.bindings;
+            IReadOnlyList<string> schemeDeviceLayouts = BindingGetter.GetSchemeDeviceLayouts(action, controlSchemeId);
 
             for (int i = 0; i < bindings.Count; i++)
             {
@@ -244,7 +246,7 @@ namespace NPTP.InputSystemWrapper.Bindings
                     isComposite ? count + 1 : 1, null, null));
 
                 foreach ((string deviceLayoutName, string pathOnDevice, CompositePart part) in
-                         BindingGetter.GetNeededEntries(inputData, action, bindings, bindingMask, startIndex, count))
+                         BindingGetter.GetNeededEntries(inputData, schemeDeviceLayouts, bindings, bindingMask, startIndex, count))
                 {
                     needed.Add((slotIndex, deviceLayoutName, pathOnDevice, part));
                 }

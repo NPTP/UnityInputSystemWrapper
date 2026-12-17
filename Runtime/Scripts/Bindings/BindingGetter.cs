@@ -22,7 +22,7 @@ namespace NPTP.InputSystemWrapper.Bindings
         /// what to give back.
         /// </para>
         /// </summary>
-        internal static IReadOnlyList<BindingInfo> GetBindingInfos(InputData inputData, InputAction action, ReadOnlyArray<InputBinding> bindings,
+        internal static IReadOnlyList<BindingInfo> GetBindingInfos(InputData inputData, IReadOnlyList<string> schemeDeviceLayouts, ReadOnlyArray<InputBinding> bindings,
             InputBinding bindingMask, int startIndex, int count, List<AssetReference> held,
             Dictionary<string, BindingData> loadedByDevice, List<CompositePart> parts)
         {
@@ -36,7 +36,7 @@ namespace NPTP.InputSystemWrapper.Bindings
                     continue;
                 }
 
-                string displayLayoutName = GetDisplayLayoutName(inputData, action, controlPath.DeviceLayoutName);
+                string displayLayoutName = GetDisplayLayoutName(inputData, schemeDeviceLayouts, controlPath.DeviceLayoutName);
                 BindingData bindingData = AcquireBindingDataOnce(inputData, displayLayoutName, held, loadedByDevice);
                 BindingInfo bindingInfo = bindingData == null ? null : AcquireBindingInfo(bindingData, controlPath.PathOnDevice, held);
                 if (bindingInfo == null && displayLayoutName != controlPath.DeviceLayoutName)
@@ -100,7 +100,7 @@ namespace NPTP.InputSystemWrapper.Bindings
         /// describing the same set of entries.
         /// </summary>
         internal static List<(string DeviceLayoutName, string PathOnDevice, CompositePart Part)> GetNeededEntries(
-            InputData inputData, InputAction action, ReadOnlyArray<InputBinding> bindings, InputBinding bindingMask, int startIndex, int count)
+            InputData inputData, IReadOnlyList<string> schemeDeviceLayouts, ReadOnlyArray<InputBinding> bindings, InputBinding bindingMask, int startIndex, int count)
         {
             List<(string, string, CompositePart)> needed = new();
 
@@ -109,35 +109,48 @@ namespace NPTP.InputSystemWrapper.Bindings
                 InputBinding binding = bindings[i];
                 if (bindingMask.Matches(binding) && ControlPath.TryParse(binding.effectivePath, out ControlPath controlPath))
                 {
-                    needed.Add((GetDisplayLayoutName(inputData, action, controlPath.DeviceLayoutName), controlPath.PathOnDevice, GetCompositePart(binding)));
+                    needed.Add((GetDisplayLayoutName(inputData, schemeDeviceLayouts, controlPath.DeviceLayoutName), controlPath.PathOnDevice, GetCompositePart(binding)));
                 }
             }
 
             return needed;
         }
 
-        internal static string GetDisplayLayoutName(InputData inputData, InputAction action, string bindingDeviceLayoutName)
+        internal static IReadOnlyList<string> GetSchemeDeviceLayouts(InputAction action, ControlSchemeId controlSchemeId)
         {
-            InputActionMap actionMap = action?.actionMap;
-            ReadOnlyArray<InputDevice>? devices = actionMap?.devices ?? actionMap?.asset?.devices;
-            if (devices == null)
+            List<string> layouts = new();
+            InputControlScheme? controlScheme = action?.actionMap?.asset?.FindControlScheme(controlSchemeId.Name);
+            if (controlScheme == null)
+            {
+                return layouts;
+            }
+
+            foreach (InputControlScheme.DeviceRequirement requirement in controlScheme.Value.deviceRequirements)
+            {
+                string layout = InputControlPath.TryGetDeviceLayout(requirement.controlPath);
+                if (!string.IsNullOrEmpty(layout))
+                {
+                    layouts.Add(layout.Trim('<', '>'));
+                }
+            }
+
+            return layouts;
+        }
+
+        private static string GetDisplayLayoutName(InputData inputData, IReadOnlyList<string> schemeDeviceLayouts, string bindingDeviceLayoutName)
+        {
+            if (schemeDeviceLayouts == null)
             {
                 return bindingDeviceLayoutName;
             }
 
-            foreach (InputDevice device in devices.Value)
+            foreach (string schemeDeviceLayout in schemeDeviceLayouts)
             {
-                if (!InputSystem.IsFirstLayoutBasedOnSecond(device.layout, bindingDeviceLayoutName))
+                if (schemeDeviceLayout != bindingDeviceLayoutName &&
+                    InputSystem.IsFirstLayoutBasedOnSecond(schemeDeviceLayout, bindingDeviceLayoutName) &&
+                    GetBindingDataReference(inputData, schemeDeviceLayout) != null)
                 {
-                    continue;
-                }
-
-                for (string layout = device.layout; !string.IsNullOrEmpty(layout) && layout != bindingDeviceLayoutName; layout = InputSystem.GetNameOfBaseLayout(layout))
-                {
-                    if (GetBindingDataReference(inputData, layout) != null)
-                    {
-                        return layout;
-                    }
+                    return schemeDeviceLayout;
                 }
             }
 

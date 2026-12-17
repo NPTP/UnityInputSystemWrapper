@@ -43,7 +43,7 @@ namespace NPTP.InputSystemWrapper.Editor
             SerializedObject serializedObject = new(inputData);
 
             SyncControlSchemes(serializedObject, inputData.InputActionAsset);
-            SyncDeviceBindingData(serializedObject, inputData);
+            SyncDeviceBindingData(serializedObject, inputData.InputActionAsset);
             SyncEventSystemOptions(serializedObject, inputData);
             SyncInputContexts(serializedObject, inputData);
             SyncDefaultsNotSetYet(serializedObject);
@@ -225,7 +225,7 @@ namespace NPTP.InputSystemWrapper.Editor
         /// device shared by several schemes gets one set of binding data, not one per scheme. Assets the
         /// user has already assigned to a device are kept.
         /// </summary>
-        private static void SyncDeviceBindingData(SerializedObject serializedObject, InputData inputData)
+        private static void SyncDeviceBindingData(SerializedObject serializedObject, InputActionAsset asset)
         {
             SerializedProperty entries = serializedObject.FindProperty(InputData.EDITOR_DeviceBindingDataField);
 
@@ -240,7 +240,7 @@ namespace NPTP.InputSystemWrapper.Editor
                 }
             }
 
-            List<string> deviceLayouts = GetAllDeviceLayouts(inputData);
+            List<string> deviceLayouts = GetAllDeviceLayouts(asset);
             entries.arraySize = deviceLayouts.Count;
 
             for (int i = 0; i < deviceLayouts.Count; i++)
@@ -252,7 +252,7 @@ namespace NPTP.InputSystemWrapper.Editor
                 string assetGuid = existingByDevice.GetValueOrDefault(deviceLayoutName);
                 if (string.IsNullOrEmpty(assetGuid))
                 {
-                    assetGuid = GetOrCreateBindingData(deviceLayoutName, GetGenericLayout(deviceLayoutName, inputData.InputActionAsset));
+                    assetGuid = GetOrCreateBindingData(deviceLayoutName);
                 }
 
                 SetAssetGuid(entry, assetGuid);
@@ -327,48 +327,7 @@ namespace NPTP.InputSystemWrapper.Editor
         /// Every distinct device layout named by any control scheme, in the order first encountered so the
         /// list stays stable between runs.
         /// </summary>
-        private static List<string> GetAllDeviceLayouts(InputData inputData)
-        {
-            List<string> deviceLayouts = GetControlSchemeDeviceLayouts(inputData.InputActionAsset);
-            if (inputData.DeviceSpecificBindingLayouts == null)
-            {
-                return deviceLayouts;
-            }
-
-            foreach (string deviceLayout in inputData.DeviceSpecificBindingLayouts)
-            {
-                if (string.IsNullOrWhiteSpace(deviceLayout) || deviceLayouts.Contains(deviceLayout))
-                {
-                    continue;
-                }
-
-                if (GetGenericLayout(deviceLayout, inputData.InputActionAsset) == null)
-                {
-                    Debug.LogWarning($"[ISW] Device-specific binding layout '{deviceLayout}' is not a known layout based on a device any control scheme uses, so it gets no binding data.");
-                    continue;
-                }
-
-                deviceLayouts.Add(deviceLayout);
-            }
-
-            return deviceLayouts;
-        }
-
-        private static string GetGenericLayout(string deviceLayout, InputActionAsset asset)
-        {
-            List<string> controlSchemeLayouts = GetControlSchemeDeviceLayouts(asset);
-            for (string layout = deviceLayout; !string.IsNullOrEmpty(layout); layout = InputSystem.GetNameOfBaseLayout(layout))
-            {
-                if (controlSchemeLayouts.Contains(layout))
-                {
-                    return layout;
-                }
-            }
-
-            return null;
-        }
-
-        private static List<string> GetControlSchemeDeviceLayouts(InputActionAsset asset)
+        private static List<string> GetAllDeviceLayouts(InputActionAsset asset)
         {
             List<string> deviceLayouts = new();
             if (asset == null)
@@ -387,12 +346,25 @@ namespace NPTP.InputSystemWrapper.Editor
             return deviceLayouts;
         }
 
+        private static string GetFamilyLayout(string deviceLayoutName)
+        {
+            foreach ((string familyLayout, ControlSchemeDeviceFamilies _) in deviceFamilies)
+            {
+                if (InputSystem.IsFirstLayoutBasedOnSecond(deviceLayoutName, familyLayout))
+                {
+                    return familyLayout;
+                }
+            }
+
+            return null;
+        }
+
         /// <summary>
         /// The binding data asset for a device that has none assigned yet. An existing asset named after
         /// the device is reused; otherwise one is created, populated with every control that device can
         /// produce so it is useful before anyone edits it.
         /// </summary>
-        private static string GetOrCreateBindingData(string deviceLayoutName, string genericLayoutName)
+        private static string GetOrCreateBindingData(string deviceLayoutName)
         {
             string assetName = deviceLayoutName.AsType();
 
@@ -410,7 +382,7 @@ namespace NPTP.InputSystemWrapper.Editor
                 MoveIfElsewhere(existing, expectedPath);
             }
 
-            SyncBindingEntries(existing, deviceLayoutName, genericLayoutName, assetName);
+            SyncBindingEntries(existing, deviceLayoutName, assetName);
             EditorUtility.SetDirty(existing);
 
             return AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(existing));
@@ -442,7 +414,7 @@ namespace NPTP.InputSystemWrapper.Editor
         /// Give a device an entry asset per control path, in a folder named for its binding data. Each is
         /// addressable in its own right, so a screen loads only the bindings it shows.
         /// </summary>
-        private static void SyncBindingEntries(BindingData bindingData, string deviceLayoutName, string genericLayoutName, string assetName)
+        private static void SyncBindingEntries(BindingData bindingData, string deviceLayoutName, string assetName)
         {
             string folder = Generation.ProjectAssets.GetOrCreateBindingEntryFolder(assetName);
             HashSet<string> currentPaths = new();
@@ -455,7 +427,7 @@ namespace NPTP.InputSystemWrapper.Editor
                 // can have their own name for the same path.
                 string address = $"{deviceLayoutName}/{controlPath}";
                 string entryGuid = GetOrCreateBindingInfo(folder, controlPath, address,
-                    Generation.ControlPathDisplayName.FromDeviceControl(deviceLayoutName, genericLayoutName, controlPath));
+                    Generation.ControlPathDisplayName.FromDeviceControl(deviceLayoutName, GetFamilyLayout(deviceLayoutName), controlPath));
 
                 bindingData.EDITOR_SetBinding(controlPath, entryGuid);
                 Generation.AddressableSetup.MarkAddressable(entryGuid, address);

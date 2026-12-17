@@ -171,6 +171,9 @@ namespace NPTP.InputSystemWrapper.Editor.Generation
                     .Body($"bool paired = Runtime.TryGetPlayerPairedWithDevice(device, out {INPUT_PLAYER} pairedPlayer);",
                         "player = pairedPlayer;",
                         "return paired;"))
+                .WithMethod(SourceGen.NewMethod("GetControlSchemeForDevice").Public().Static().Returning(CONTROL_SCHEME)
+                    .Taking(GeneratableParameter.Of("InputDevice", "device"))
+                    .Expression($"({CONTROL_SCHEME})Runtime.GetControlSchemeIdForDevice(device).Index"))
                 .WithMethod(SourceGen.NewMethod("RemovePlayer").Public().Static().ReturningVoid()
                     .Taking(GeneratableParameter.Of<int>(PLAYER_ID))
                     .Expression($"Runtime.RemovePlayer({PLAYER_ID})"))

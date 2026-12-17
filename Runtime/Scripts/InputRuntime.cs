@@ -362,6 +362,19 @@ namespace NPTP.InputSystemWrapper
 
         internal ControlSchemeId GetControlSchemeId(int index) => inputData.GetControlSchemeId(index);
 
+        internal ControlSchemeId GetControlSchemeIdForDevice(InputDevice device)
+        {
+            InputActionAsset asset = inputData.InputActionAsset;
+            if (device == null || asset == null)
+            {
+                return ControlSchemeId.None;
+            }
+
+            InputControlScheme? controlScheme = InputControlScheme.FindControlSchemeForDevices(new[] { device }, asset.controlSchemes,
+                mustIncludeDevice: device, allowUnsuccesfulMatch: true);
+            return controlScheme == null ? ControlSchemeId.None : inputData.GetControlSchemeId(controlScheme.Value.name);
+        }
+
         internal void BroadcastLocalizedStringRequested(LocalizedStringRequest localizedStringRequest)
         {
             OnLocalizedStringRequested?.Invoke(localizedStringRequest);
