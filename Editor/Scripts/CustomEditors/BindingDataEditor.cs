@@ -5,11 +5,17 @@ using UnityEditor;
 using UnityEditor.IMGUI.Controls;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
+#if ISW_LOCALIZATION
+using System.Linq;
+using UnityEditor.Localization;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Tables;
+#endif
 
 namespace NPTP.InputSystemWrapper.Editor.CustomEditors
 {
     /// <summary>
-    /// Shows every binding in the asset expanded, one row each: the control path and its localization key
+    /// Shows every binding in the asset expanded, one row each: the control path and its display name
     /// on the left, the sprite and a preview of it on the right.
     /// <para>
     /// There is nothing here for adding or removing entries. The set of controls belongs to the device, so
@@ -35,6 +41,10 @@ namespace NPTP.InputSystemWrapper.Editor.CustomEditors
             EditorGUIUtility.singleLineHeight * 3 +
             EditorGUIUtility.standardVerticalSpacing * 4);
         private const float ROW_SPACING = 2f;
+
+#if ISW_LOCALIZATION
+        private readonly HashSet<Object> expandedLocalizedStrings = new();
+#endif
 
         private SerializedProperty keyValueCombos;
 
@@ -132,7 +142,6 @@ namespace NPTP.InputSystemWrapper.Editor.CustomEditors
             }
 
             entry.Update();
-            SerializedProperty localizationKey = entry.FindProperty(BindingInfo.EDITOR_LocalizationKeyField);
             SerializedProperty defaultDisplayName = entry.FindProperty(BindingInfo.EDITOR_DefaultDisplayNameField);
             SerializedProperty sprite = entry.FindProperty(BindingInfo.EDITOR_SpriteField);
 
@@ -144,10 +153,9 @@ namespace NPTP.InputSystemWrapper.Editor.CustomEditors
                 // than edited.
                 EditorGUILayout.LabelField(key.stringValue, ControlPathStyle);
 
-                // Labels above the fields rather than beside them, so each gets the column's full width.
-                EditorGUILayout.LabelField("Localization Key", EditorStyles.miniLabel);
-                EditorGUILayout.PropertyField(localizationKey, GUIContent.none);
+                DrawLocalization(entry);
 
+                // Labels above the fields rather than beside them, so each gets the column's full width.
                 EditorGUILayout.LabelField("Default Display Name", EditorStyles.miniLabel);
                 EditorGUILayout.PropertyField(defaultDisplayName, GUIContent.none);
 
@@ -162,6 +170,60 @@ namespace NPTP.InputSystemWrapper.Editor.CustomEditors
 
             entry.ApplyModifiedProperties();
         }
+
+        private void DrawLocalization(SerializedObject entry)
+        {
+#if ISW_LOCALIZATION
+            BindingInfo bindingInfo = (BindingInfo)entry.targetObject;
+            bool expanded = DrawLocalizedStringField(entry, bindingInfo);
+            if (bindingInfo.EDITOR_HasLocalizedDisplayName)
+            {
+                if (!expanded)
+                {
+                    EditorGUILayout.LabelField(GetLocalizedText(bindingInfo.EDITOR_LocalizedDisplayName), EditorStyles.wordWrappedLabel);
+                }
+
+                return;
+            }
+#endif
+            EditorGUILayout.LabelField("Localization Key", EditorStyles.miniLabel);
+            EditorGUILayout.PropertyField(entry.FindProperty(BindingInfo.EDITOR_LocalizationKeyField), GUIContent.none);
+        }
+
+#if ISW_LOCALIZATION
+        private bool DrawLocalizedStringField(SerializedObject entry, BindingInfo bindingInfo)
+        {
+            SerializedProperty localizedString = entry.FindProperty(BindingInfo.EDITOR_LocalizedDisplayNameField);
+            localizedString.isExpanded = expandedLocalizedStrings.Contains(bindingInfo);
+            EditorGUILayout.PropertyField(localizedString, new GUIContent("Localized String"));
+
+            if (localizedString.isExpanded)
+            {
+                expandedLocalizedStrings.Add(bindingInfo);
+            }
+            else
+            {
+                expandedLocalizedStrings.Remove(bindingInfo);
+            }
+
+            return localizedString.isExpanded;
+        }
+
+        private static string GetLocalizedText(LocalizedString localizedString)
+        {
+            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection(localizedString.TableReference);
+            SharedTableData.SharedTableEntry sharedEntry = collection == null
+                ? null
+                : collection.SharedData.GetEntryFromReference(localizedString.TableEntryReference);
+            if (sharedEntry == null)
+            {
+                return "Missing table entry";
+            }
+
+            return string.Join("    ", collection.StringTables.Select(table =>
+                $"{table.LocaleIdentifier.Code}: {table.GetEntry(sharedEntry.Id)?.Value}"));
+        }
+#endif
 
         /// <summary>
         /// The entry asset an AssetReference points at, or null when it points at nothing. Kept between

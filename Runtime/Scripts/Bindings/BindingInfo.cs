@@ -67,6 +67,8 @@ namespace NPTP.InputSystemWrapper.Bindings
         internal string EDITOR_DefaultDisplayName => defaultDisplayName;
 
 #if ISW_LOCALIZATION
+        internal const string EDITOR_LocalizedDisplayNameField = nameof(localizedDisplayName);
+        internal LocalizedString EDITOR_LocalizedDisplayName => localizedDisplayName;
         internal bool EDITOR_HasLocalizedDisplayName => localizedDisplayName != null && !localizedDisplayName.IsEmpty;
 
         internal void EDITOR_SetLocalizedDisplayName(LocalizedString localizedString)
