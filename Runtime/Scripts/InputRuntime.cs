@@ -85,7 +85,7 @@ namespace NPTP.InputSystemWrapper
             }
         }
 
-        public Vector2 MousePosition => Mouse.current.position.ReadValue();
+        public Vector2 MousePosition => Mouse.current == null ? Vector2.zero : Mouse.current.position.ReadValue();
 
         private InputAction anyButtonAction;
 
